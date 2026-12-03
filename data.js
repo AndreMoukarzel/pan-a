@@ -84,7 +84,6 @@ const influencers = [
     bio: "Com foco em games e assuntos geek, ela alcança centenas de milhares de seguidores através de seu bom humor e carisma enquanto fala de jogos, com grande foco em Pokémon e suas vertentes.",
     mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
     networks: {
-      youtube:   null,
       instagram: { url: "https://www.instagram.com/ana.flicker/",  size: "91K" },
       tiktok:    { url: "https://www.tiktok.com/@ana.flicker",    size: "201K"  },
       youtube:    { url: "https://www.tiktok.com/@ana.flicker",    size: "65K"  },

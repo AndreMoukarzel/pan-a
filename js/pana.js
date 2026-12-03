@@ -27,8 +27,8 @@ function renderPartners() {
   const grid = document.getElementById('partners-grid');
   if (!grid) return;
 
-  const cardHTML = partners.map(p => `
-    <div class="partner-card">
+  const cardHTML = partners.map((p, i) => `
+    <div class="partner-card shine-border" style="--shine-i:${i}">
       <img src="${p.image}" alt="${p.name}" width="72" height="72"
            onerror="this.style.visibility='hidden'">
       <p class="card-name">${p.name}</p>
@@ -74,7 +74,7 @@ function renderInfluencers() {
   const grid = document.getElementById('influencers-grid');
   if (!grid) return;
 
-  grid.innerHTML = influencers.map(inf => {
+  grid.innerHTML = influencers.map((inf, i) => {
     const networkItems = Object.entries(inf.networks)
       .filter(([, data]) => data !== null)
       .map(([key, data]) => {
@@ -89,17 +89,60 @@ function renderInfluencers() {
         </li>`;
       }).join('');
 
+    // The whole card is clickable: .card-link is stretched over it with ::after
+    // (see CSS). Network links stay clickable on top of that overlay.
     return `
-      <div class="influencer-card">
+      <div class="influencer-card shine-border" style="--shine-i:${i}">
         <img src="${inf.image}" alt="${inf.name}" width="80" height="80"
              onerror="this.style.visibility='hidden'">
-        <p class="card-name">${inf.name}</p>
+        <p class="card-name">
+          <a href="influencer.html?id=${inf.slug}" class="card-link"
+             aria-label="Ver media kit de ${inf.name}">${inf.name}</a>
+        </p>
         <ul class="network-list">${networkItems}</ul>
-        <a href="influencer.html?id=${inf.slug}" class="btn-ver-perfil">
-          Ver perfil
-        </a>
       </div>`;
   }).join('');
+}
+
+// ─── HEADER: SCROLL FADE + PROGRESS BAR ───────────────────────────────────────
+
+const HEADER_FADE_DISTANCE = 240; // px of scroll over which the header goes from opaque to translucent
+
+function initHeader() {
+  const header = document.getElementById('header');
+  if (!header) return;
+
+  // Progress bar is injected here so every page that shares the header gets it
+  const bar = document.createElement('div');
+  bar.className = 'scroll-progress';
+  bar.setAttribute('aria-hidden', 'true');
+  bar.innerHTML = '<span class="scroll-progress-fill"></span>';
+  header.prepend(bar);
+
+  let queued = false;
+
+  function update() {
+    queued = false;
+    const y = Math.max(window.scrollY, 0);
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = maxScroll > 0 ? Math.min(y / maxScroll, 1) : 0;
+    const fade = Math.min(y / HEADER_FADE_DISTANCE, 1);
+
+    header.style.setProperty('--header-t', fade.toFixed(3));
+    header.style.setProperty('--scroll-progress', progress.toFixed(4));
+  }
+
+  function queueUpdate() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }
+
+  window.addEventListener('scroll', queueUpdate, { passive: true });
+  window.addEventListener('resize', queueUpdate);
+  window.addEventListener('load', queueUpdate);        // page height changes once images/video load
+  window.addEventListener('pageshow', queueUpdate);    // back/forward cache restores
+  update();
 }
 
 // ─── NAV DROPDOWNS ────────────────────────────────────────────────────────────
@@ -182,6 +225,7 @@ function initContactForm() {
 // ─── INIT ──────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+  initHeader();
   renderPartners();
   renderInfluencers();
   initCounter();
