@@ -148,7 +148,7 @@ function renderInfluencers() {
              onerror="this.style.visibility='hidden'">
         <p class="card-name">
           <a href="influencer.html?id=${inf.slug}" class="card-link"
-             aria-label="Ver media kit de ${inf.name}">${inf.name}</a>
+             aria-label="Ver midia kit de ${inf.name}">${inf.name}</a>
         </p>
         <ul class="network-list">${networkItems}</ul>
       </div>`;

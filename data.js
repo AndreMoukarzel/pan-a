@@ -91,7 +91,7 @@ const partners = [
 //   location      → Cidade/região. Ex: "São Paulo, Brasil"
 //   topics        → Assuntos principais. Ex: ["Games", "Humor", "Tecnologia"]
 //   bio           → Texto curto de apresentação (1-3 frases)
-//   mediaKitUrl   → (opcional) Link do Media Kit em PDF (Google Drive etc.).
+//   mediaKitUrl   → (opcional) Link do Midia Kit em PDF (Google Drive etc.).
 //                   Vira o botão "Baixar Media Kit". Vazio = sem botão.
 //
 // ── Redes sociais (dentro de "networks") ─────────────────────────────────────

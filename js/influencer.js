@@ -142,17 +142,17 @@ function renderHero(inf, nets, total) {
           <span class="mk-total-label">Seguidores no total</span>
           <strong class="mk-total-num" data-count="${total}">${formatCompact(total)}</strong>
           <span class="mk-total-sub">somando ${networkCount === 1 ? '1 rede' : networkCount + ' redes'}</span>
-        ` : `<span class="mk-total-label">Media Kit completo</span>`}
+        ` : `<span class="mk-total-label">Midia Kit completo</span>`}
         ${pdfUrl ? `
           <a class="btn-cta mk-total-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Media Kit em PDF
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Midia Kit em PDF
           </a>` : ''}
       </aside>` : '';
 
   return `
     <div class="mk-wrap">
       <a class="mk-back" href="index.html#influenciadores">
-        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Media Kits
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Midia Kits
       </a>
 
       <section class="mk-hero${bgImage ? '' : ' mk-hero--noimage'}" aria-labelledby="mk-name">
@@ -436,9 +436,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  document.title = `${inf.name} — Media Kit | Pan-A`;
+  document.title = `${inf.name} — Midia Kit | Pan-A`;
   const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) metaDesc.setAttribute('content', inf.bio || `Media Kit de ${inf.name} — Pan-A`);
+  if (metaDesc) metaDesc.setAttribute('content', inf.bio || `Midia Kit de ${inf.name} — Pan-A`);
 
   const nets = Object.entries(inf.networks || {})
     .map(([key, raw]) => normalizeNetwork(key, raw))
