@@ -1,71 +1,459 @@
 'use strict';
 
-const networkMetaInf = {
-  youtube:   { label: 'YouTube',   icon: 'fa-brands fa-youtube',   css: 'youtube'   },
-  instagram: { label: 'Instagram', icon: 'fa-brands fa-instagram', css: 'instagram' },
-  tiktok:    { label: 'TikTok',    icon: 'fa-brands fa-tiktok',    css: 'tiktok'    },
-  twitch:    { label: 'Twitch',    icon: 'fa-brands fa-twitch',    css: 'twitch'    },
-};
+// Media Kit page for a single influencer (influencer.html?id=<slug>).
+// Everything is drawn from data.js. Anything left empty there is simply not
+// rendered: data is first normalised (numbers parsed, empty values dropped) and
+// the render functions only draw what survived. Shared helpers (networkMeta,
+// parseCount, formatCompact, animateCounter) live in js/pana.js.
+
+// ─── SMALL HELPERS ────────────────────────────────────────────────────────────
+
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]);
+const safeUrl = url => (/^https?:\/\//i.test(String(url || '').trim()) ? String(url).trim() : '');
+
+const AGE_ORDER = ['13-17', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'];
+const GEO_COLORS = ['#FEDA02', '#22D3EE', '#A78BFA', '#FB7185', '#34D399', '#FB923C', '#60A5FA'];
+
+// 23.7, 23,7, "23,7%" and "23.7%" all mean the same thing. Empty → null.
+function parsePercent(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+
+  const text = String(value).trim().replace('%', '').replace(',', '.').trim();
+  if (!text) return null;
+
+  const n = Number(text);
+  if (!Number.isFinite(n) || n < 0 || n > 100) {
+    console.warn(`data.js: porcentagem inválida "${value}" (use um número de 0 a 100, ex: 23,7)`);
+    return null;
+  }
+  return n;
+}
+
+const formatPercent = n => String(Math.round(n * 10) / 10).replace('.', ',') + '%';
+
+function ageSort([a], [b]) {
+  const ia = AGE_ORDER.indexOf(a);
+  const ib = AGE_ORDER.indexOf(b);
+  if (ia !== -1 && ib !== -1) return ia - ib;
+  if (ia !== -1) return -1;
+  if (ib !== -1) return 1;
+  return parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b);
+}
+
+// { "Brasil": "82,5", "Portugal": "" } → [["Brasil", 82.5]]  (empties and zeros dropped)
+function percentEntries(obj) {
+  if (!obj || typeof obj !== 'object') return [];
+  return Object.entries(obj)
+    .map(([label, value]) => [label.trim(), parsePercent(value)])
+    .filter(([label, pct]) => label && pct !== null && pct > 0);
+}
+
+// "@handle" from the profile URL, used when data.js leaves `handle` empty.
+function deriveHandle(key, url) {
+  try {
+    const segments = new URL(url).pathname.split('/').filter(Boolean);
+    const at = segments.find(s => s.startsWith('@'));
+    if (at) return at;
+    if (!segments.length) return '';
+    if (key === 'youtube') {
+      if (['c', 'user'].includes(segments[0]) && segments[1]) return '@' + segments[1];
+      return '';                                   // /channel/UCxxxx has no readable name
+    }
+    return '@' + segments[0];
+  } catch {
+    return '';
+  }
+}
+
+// ─── NORMALISE data.js → model ────────────────────────────────────────────────
+
+function normalizeNetwork(key, raw) {
+  const meta = networkMeta[key];
+  if (!meta || !raw || typeof raw !== 'object') return null;
+
+  const url = safeUrl(raw.url);
+  const net = {
+    key,
+    meta,
+    url,
+    handle: String(raw.handle || '').trim() || deriveHandle(key, url),
+    followers:  parseCount(raw.followers),
+    totalLikes: parseCount(raw.totalLikes),
+    totalViews: parseCount(raw.totalViews),
+    avgViews:   parseCount(raw.avgViews),
+    gender: null,
+    age: null,
+    countries: null,
+  };
+
+  const male   = parsePercent(raw.gender && raw.gender.male);
+  const female = parsePercent(raw.gender && raw.gender.female);
+  if (male !== null || female !== null) net.gender = { male, female };
+
+  const ageMale   = percentEntries(raw.age && raw.age.male).sort(ageSort);
+  const ageFemale = percentEntries(raw.age && raw.age.female).sort(ageSort);
+  if (ageMale.length || ageFemale.length) net.age = { male: ageMale, female: ageFemale };
+
+  const countries = percentEntries(raw.countries);
+  if (countries.length) {
+    const sum = countries.reduce((acc, [, pct]) => acc + pct, 0);
+    if (sum > 100.5) console.warn(`data.js: os países/regiões de ${key} somam ${sum.toFixed(1)}% (mais que 100%)`);
+    if (sum < 99.5) countries.push(['Outros', 100 - sum, true]);   // `true` = grey "rest" slice
+    net.countries = countries;
+  }
+
+  net.hasStats = [net.followers, net.totalLikes, net.totalViews, net.avgViews].some(v => v !== null);
+  net.hasData = net.hasStats || !!(net.gender || net.age || net.countries);
+  return net;
+}
+
+// ─── RENDER: HERO ─────────────────────────────────────────────────────────────
+
+function renderHero(inf, nets, total) {
+  const topics = (Array.isArray(inf.topics) ? inf.topics : [])
+    .map(t => String(t).trim()).filter(Boolean);
+  const location = String(inf.location || '').trim();
+  const bio = String(inf.bio || '').trim();
+  const pdfUrl = safeUrl(inf.mediaKitUrl);
+  // Big photo → small photo → nothing. SVGs are placeholders, never a real photo.
+  const candidate = inf.fullImage || inf.image;
+  const bgImage = candidate && !/\.svg(\?|$)/i.test(candidate) ? candidate : '';
+
+  const chips = nets.map(net => {
+    const m = net.meta;
+    const target = net.hasData ? `href="#${net.key}"` : `href="${esc(net.url)}" target="_blank" rel="noopener noreferrer"`;
+    const strong = net.followers !== null ? formatCompact(net.followers) : m.label;
+    const small = net.followers !== null ? m.followersUnit : 'ver perfil';
+    return `
+      <li>
+        <a class="mk-chip" ${target}>
+          <span class="mk-chip-icon mk-chip-icon--${m.css}"><i class="${m.icon}" aria-hidden="true"></i></span>
+          <span class="mk-chip-text"><strong>${esc(strong)}</strong><small>${small}</small></span>
+        </a>
+      </li>`;
+  }).join('');
+
+  const networkCount = nets.filter(n => n.followers !== null).length;
+  const totalCard = (total !== null || pdfUrl) ? `
+      <aside class="mk-total shine-border" aria-label="Resumo de alcance">
+        ${total !== null ? `
+          <span class="mk-total-label">Seguidores no total</span>
+          <strong class="mk-total-num" data-count="${total}">${formatCompact(total)}</strong>
+          <span class="mk-total-sub">somando ${networkCount === 1 ? '1 rede' : networkCount + ' redes'}</span>
+        ` : `<span class="mk-total-label">Media Kit completo</span>`}
+        ${pdfUrl ? `
+          <a class="btn-cta mk-total-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Media Kit em PDF
+          </a>` : ''}
+      </aside>` : '';
+
+  return `
+    <div class="mk-wrap">
+      <a class="mk-back" href="index.html#influenciadores">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Media Kits
+      </a>
+
+      <section class="mk-hero${bgImage ? '' : ' mk-hero--noimage'}" aria-labelledby="mk-name">
+        ${bgImage ? `<img class="mk-hero-bg" src="${esc(bgImage)}" alt=""
+                          style="object-position:${esc(String(inf.imagePosition || '').trim() || '50% 25%')}">` : ''}
+        <div class="mk-hero-shade" aria-hidden="true"></div>
+
+        <div class="mk-hero-body">
+          <div class="mk-hero-main">
+            <img class="mk-avatar" src="${esc(inf.image)}" alt="Foto de ${esc(inf.name)}" width="136" height="136"
+                 onerror="this.style.visibility='hidden'">
+            <h1 class="mk-name" id="mk-name">${esc(inf.name)}</h1>
+
+            ${location ? `<p class="mk-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${esc(location)}</p>` : ''}
+
+            ${topics.length ? `
+              <ul class="mk-topics" aria-label="Assuntos principais">
+                ${topics.map(t => `<li>${esc(t)}</li>`).join('')}
+              </ul>` : ''}
+
+            ${bio ? `<div class="mk-bio"><h2>Bio</h2><p>${esc(bio)}</p></div>` : ''}
+
+            ${chips ? `<ul class="mk-chips" aria-label="Redes sociais">${chips}</ul>` : ''}
+          </div>
+          ${totalCard}
+        </div>
+      </section>
+    </div>`;
+}
+
+// ─── RENDER: ONE SECTION PER NETWORK ──────────────────────────────────────────
+
+function renderStats(net) {
+  const stats = [
+    { label: net.meta.followersLabel,  value: net.followers,  icon: 'fa-user-group' },
+    { label: 'Curtidas totais',        value: net.totalLikes, icon: 'fa-heart'      },
+    { label: 'Visualizações totais',   value: net.totalViews, icon: 'fa-eye'        },
+    { label: 'Média de visualizações', value: net.avgViews,   icon: 'fa-chart-line' },
+  ].filter(s => s.value !== null);
+
+  if (!stats.length) return '';
+
+  return `
+    <div class="mk-stats">
+      ${stats.map((s, i) => `
+        <div class="mk-stat shine-border" style="--shine-i:${i}">
+          <div class="mk-stat-top">
+            <span class="mk-stat-label">${s.label}</span>
+            <i class="fa-solid ${s.icon} mk-stat-icon" aria-hidden="true"></i>
+          </div>
+          <strong class="mk-stat-num" data-count="${s.value}">${formatCompact(s.value)}</strong>
+        </div>`).join('')}
+    </div>`;
+}
+
+function barRow(label, pct, scaleMax, cls) {
+  return `
+    <div class="mk-bar-row">
+      <span class="mk-bar-label">${esc(label)}</span>
+      <span class="mk-bar"><span class="mk-bar-fill ${cls}" style="--w:${(pct / scaleMax * 100).toFixed(1)}%"></span></span>
+      <span class="mk-bar-val">${formatPercent(pct)}</span>
+    </div>`;
+}
+
+function renderAudience(net) {
+  const { gender, age } = net;
+  if (!gender && !age) return '';
+
+  let genderHTML = '';
+  if (gender) {
+    genderHTML = `<div class="mk-gender">
+      ${gender.male   !== null ? barRow('Masculino', gender.male,   100, 'mk-male')   : ''}
+      ${gender.female !== null ? barRow('Feminino',  gender.female, 100, 'mk-female') : ''}
+    </div>`;
+  }
+
+  let ageHTML = '';
+  let callout = '';
+  if (age) {
+    const allValues = [...age.male, ...age.female].map(([, pct]) => pct);
+    const scaleMax = Math.max(...allValues);
+    const column = (title, icon, entries, cls) => entries.length ? `
+      <div class="mk-age-col">
+        <h4><i class="fa-solid ${icon}" aria-hidden="true"></i> ${title}</h4>
+        ${entries.map(([range, pct]) => barRow(range, pct, scaleMax, cls)).join('')}
+      </div>` : '';
+
+    ageHTML = `<div class="mk-age">
+      ${column('Homens',   'fa-mars',  age.male,   'mk-male')}
+      ${column('Mulheres', 'fa-venus', age.female, 'mk-female')}
+    </div>`;
+
+    // Most engaged age range = the one with the biggest male + female total
+    const totals = new Map();
+    [...age.male, ...age.female].forEach(([range, pct]) => totals.set(range, (totals.get(range) || 0) + pct));
+    const [topRange] = [...totals.entries()].sort((a, b) => b[1] - a[1])[0];
+    callout = `<p class="mk-callout"><i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+      <span>Público mais engajado: <strong>${esc(topRange)} anos</strong></span></p>`;
+  }
+
+  return `
+    <article class="mk-card mk-audience">
+      <header class="mk-card-head">
+        <div>
+          <h3>Gênero e faixa etária</h3>
+          <p>${age ? 'As faixas etárias que mais interagem com o conteúdo, separadas por gênero.' : 'Como o público se divide por gênero.'}</p>
+        </div>
+        <span class="mk-card-icon"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span>
+      </header>
+      ${genderHTML}
+      ${ageHTML}
+      ${callout}
+    </article>`;
+}
+
+function renderGeo(net) {
+  if (!net.countries) return '';
+  const entries = net.countries;
+  const sum = entries.reduce((acc, [, pct]) => acc + pct, 0);
+  const total = Math.max(sum, 100);                 // never stretch past a full circle
+
+  // Donut drawn as stroked circle arcs (no chart library needed)
+  const R = 74, C = 2 * Math.PI * R, GAP = entries.length > 1 ? 2 : 0;
+  let offset = 0;
+  const slices = entries.map(([, pct, isRest], i) => {
+    const color = isRest ? 'rgba(255,255,255,.35)' : GEO_COLORS[i % GEO_COLORS.length];
+    const length = Math.max(pct / total * C - GAP, 0.5);
+    const arc = `<circle class="mk-slice" data-i="${i}" cx="100" cy="100" r="${R}" fill="none"
+        stroke="${color}" stroke-width="34" stroke-dasharray="${length.toFixed(2)} ${(C - length).toFixed(2)}"
+        stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 100 100)"></circle>`;
+    offset += pct / total * C;
+    return arc;
+  }).join('');
+
+  const legend = entries.map(([name, pct, isRest], i) => `
+    <li class="mk-legend-item" data-i="${i}">
+      <span class="mk-dot" style="background:${isRest ? 'rgba(255,255,255,.35)' : GEO_COLORS[i % GEO_COLORS.length]}"></span>
+      <span class="mk-legend-name">${esc(name)}</span>
+      <span class="mk-legend-pct" data-name="${esc(name)}" data-pct="${esc(formatPercent(pct))}">${formatPercent(pct)}</span>
+    </li>`).join('');
+
+  const summary = entries.map(([name, pct]) => `${name} ${formatPercent(pct)}`).join(', ');
+
+  return `
+    <article class="mk-card mk-geo">
+      <header class="mk-card-head">
+        <div>
+          <h3>Países e regiões</h3>
+          <p>De onde vem o público que acompanha o conteúdo.</p>
+        </div>
+        <span class="mk-card-icon"><i class="fa-solid fa-earth-americas" aria-hidden="true"></i></span>
+      </header>
+      <div class="mk-geo-body">
+        <div class="mk-donut" role="img" aria-label="Distribuição por país ou região: ${esc(summary)}">
+          <svg viewBox="0 0 200 200" aria-hidden="true">${slices}</svg>
+          <div class="mk-donut-center" aria-hidden="true">
+            <strong>${formatPercent(entries[0][1])}</strong>
+            <span>${esc(entries[0][0])}</span>
+          </div>
+        </div>
+        <ul class="mk-legend">${legend}</ul>
+      </div>
+    </article>`;
+}
+
+function renderNetwork(net) {
+  const m = net.meta;
+  const profile = `
+    <div class="mk-profile">
+      <span class="mk-profile-avatar">
+        <img src="${esc(net.avatar)}" alt="" width="56" height="56" onerror="this.style.visibility='hidden'">
+        <span class="mk-profile-badge"><i class="${m.icon}" aria-hidden="true"></i></span>
+      </span>
+      <span class="mk-profile-text">
+        <strong>${esc(net.ownerName)}</strong>
+        ${net.handle ? `<span>${esc(net.handle)}</span>` : ''}
+      </span>
+    </div>`;
+
+  const split = renderAudience(net) + renderGeo(net);
+
+  return `
+    <section class="mk-net mk-net--${m.css}" id="${net.key}" aria-labelledby="${net.key}-title">
+      <div class="mk-net-inner">
+        <header class="mk-net-head">
+          <h2 id="${net.key}-title">
+            <span class="mk-net-badge"><i class="${m.icon}" aria-hidden="true"></i></span>
+            ${m.label} <small>Visão geral</small>
+            ${net.url ? `<a class="mk-net-link" href="${esc(net.url)}" target="_blank" rel="noopener noreferrer"
+                            aria-label="Abrir perfil no ${m.label}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` : ''}
+          </h2>
+        </header>
+        ${profile}
+        ${renderStats(net)}
+        ${split ? `<div class="mk-split">${split}</div>` : ''}
+      </div>
+    </section>`;
+}
+
+// ─── INTERACTIONS ─────────────────────────────────────────────────────────────
+
+// A hero photo that is too small to look sharp at full width becomes a soft,
+// blurred colour wash instead (the round avatar still shows the real photo).
+function initHeroImage() {
+  const hero = document.querySelector('.mk-hero');
+  const bg = hero && hero.querySelector('.mk-hero-bg');
+  if (!bg) return;
+
+  const check = () => { if (bg.naturalWidth && bg.naturalWidth < 1000) hero.classList.add('mk-hero--lowres'); };
+  if (bg.complete) check(); else bg.addEventListener('load', check);
+  bg.addEventListener('error', () => { bg.remove(); hero.classList.add('mk-hero--noimage'); });
+}
+
+function initDonuts() {
+  document.querySelectorAll('.mk-geo').forEach(card => {
+    const center = card.querySelector('.mk-donut-center');
+    const items = [...card.querySelectorAll('.mk-legend-item')];
+    const slices = [...card.querySelectorAll('.mk-slice')];
+    const info = items.map(li => li.querySelector('.mk-legend-pct').dataset);
+
+    const show = i => {
+      slices.forEach((s, n) => s.classList.toggle('is-active', n === i));
+      items.forEach((li, n) => li.classList.toggle('is-active', n === i));
+      center.querySelector('strong').textContent = info[i].pct;
+      center.querySelector('span').textContent = info[i].name;
+    };
+
+    [...items, ...slices].forEach(el => {
+      const i = Number(el.dataset.i);
+      el.addEventListener('mouseenter', () => show(i));
+      el.addEventListener('mouseleave', () => show(0));
+    });
+    show(0);
+  });
+}
+
+// Bars grow the first time their card scrolls into view (CSS: .is-in .mk-bar-fill)
+function initReveal() {
+  const cards = [...document.querySelectorAll('.mk-card')];
+  if (!('IntersectionObserver' in window)) {
+    cards.forEach(card => card.classList.add('is-in'));
+    return;
+  }
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      obs.unobserve(entry.target);
+    });
+  }, { threshold: 0.25 });
+  cards.forEach(card => observer.observe(card));
+}
+
+// Big numbers count up the first time they scroll into view
+function initCountUp() {
+  const targets = [...document.querySelectorAll('[data-count]')];
+  if (!targets.length) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+
+  targets.forEach(el => { el.textContent = formatCompact(0); });
+
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      animateCounter(entry.target, Number(entry.target.dataset.count), 1400, formatCompact);
+      obs.unobserve(entry.target);
+    });
+  }, { threshold: 0.4 });
+
+  targets.forEach(el => observer.observe(el));
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
   const id = new URLSearchParams(window.location.search).get('id');
-
-  if (!id) {
-    window.location.replace('index.html');
-    return;
-  }
-
-  const inf = influencers.find(i => i.slug === id);
+  const inf = id && influencers.find(i => i.slug === id);
 
   if (!inf) {
     window.location.replace('index.html');
     return;
   }
 
-  // Update page title and meta description
-  document.title = `${inf.name} — Pan-A`;
+  document.title = `${inf.name} — Media Kit | Pan-A`;
   const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) metaDesc.setAttribute('content', inf.bio || `${inf.name} — Influenciador Pan-A`);
+  if (metaDesc) metaDesc.setAttribute('content', inf.bio || `Media Kit de ${inf.name} — Pan-A`);
 
-  // Full image — set src in JS to avoid onerror firing on the empty src="" placeholder
-  const img = document.getElementById('profile-full-image');
-  img.alt = inf.name;
-  img.onerror = () => { img.style.display = 'none'; };
-  img.src = inf.fullImage || inf.image;
+  const nets = Object.entries(inf.networks || {})
+    .map(([key, raw]) => normalizeNetwork(key, raw))
+    .filter(net => net && (net.hasData || net.url));
 
-  // Name and bio
-  document.getElementById('profile-name').textContent = inf.name;
-  document.getElementById('profile-bio').textContent = inf.bio || '';
+  nets.forEach(net => { net.avatar = inf.image; net.ownerName = inf.name; });
 
-  // Social networks
-  const networkList = document.getElementById('profile-networks');
-  networkList.innerHTML = Object.entries(inf.networks)
-    .filter(([, data]) => data !== null)
-    .map(([key, data]) => {
-      const m = networkMetaInf[key];
-      return `<li>
-        <a href="${data.url}" target="_blank" rel="noopener noreferrer"
-           class="network-item ${m.css}" aria-label="${m.label} — ${data.size}">
-          <span class="network-icon"><i class="${m.icon}" aria-hidden="true"></i></span>
-          <span class="network-name">${m.label}</span>
-          <span class="network-size">${data.size}</span>
-        </a>
-      </li>`;
-    }).join('');
+  const followerCounts = nets.map(n => n.followers).filter(v => v !== null);
+  const total = followerCounts.length ? followerCounts.reduce((a, b) => a + b, 0) : null;
 
-  // Media Kit — embed as iframe and show an "open in new tab" link
-  if (inf.mediaKitUrl) {
-    // Google Drive: replace /view with /preview for iframe embedding
-    const embedUrl = inf.mediaKitUrl.replace(/\/view(\?.*)?$/, '/preview');
+  document.getElementById('mk-page').innerHTML =
+    renderHero(inf, nets, total) + nets.filter(n => n.hasData).map(renderNetwork).join('');
 
-    const iframe = document.getElementById('mediakit-iframe');
-    iframe.src = embedUrl;
-    iframe.title = `Media Kit de ${inf.name}`;
-
-    document.getElementById('mediakit-embed').hidden = false;
-
-    const link = document.getElementById('profile-mediakit-link');
-    link.href = inf.mediaKitUrl;
-    link.hidden = false;
-  }
+  initHeroImage();
+  initDonuts();
+  initReveal();
+  initCountUp();
 });

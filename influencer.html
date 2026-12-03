@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="index, follow">
   <meta name="author" content="Pan-A">
-  <meta name="description" content="Perfil de influenciador — Pan-A">
+  <meta name="description" content="Media Kit de influenciador — Pan-A">
 
-  <title>Influenciador — Pan-A</title>
+  <title>Media Kit — Pan-A</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +21,7 @@
 
   <!-- Styles -->
   <link rel="stylesheet" href="css/pana.css">
+  <link rel="stylesheet" href="css/mediakit.css">
 
   <link rel="icon" href="img/favicon.png" type="image/png">
 </head>
@@ -55,44 +56,9 @@
   </header>
 
 
-  <!-- ══════════════════════════ INFLUENCER PROFILE ═══════════════════════ -->
-  <main class="profile-page" id="profile-page">
-    <div class="profile-content">
-
-      <!-- ── Top: image left, info right ─────────────────────────────── -->
-      <div class="profile-top">
-        <div class="profile-image-col">
-          <img id="profile-full-image" alt="">
-        </div>
-        <div class="profile-info-col">
-          <h1 class="profile-name" id="profile-name"></h1>
-          <p class="profile-bio" id="profile-bio"></p>
-          <ul class="network-list profile-networks" id="profile-networks"></ul>
-        </div>
-      </div>
-
-      <!-- ── Media Kit embed ──────────────────────────────────────────── -->
-      <div class="mediakit-embed" id="mediakit-embed" hidden>
-        <h2 class="mediakit-title">Media Kit</h2>
-        <iframe id="mediakit-iframe" class="mediakit-iframe"
-                src="" allow="autoplay" title="Media Kit"></iframe>
-      </div>
-
-      <!-- ── Actions (below embed) ────────────────────────────────────── -->
-      <div class="profile-actions">
-        <a id="profile-mediakit-link" href="#" target="_blank" rel="noopener noreferrer"
-           class="btn-mediakit" hidden>
-          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-          Abrir em nova aba
-        </a>
-        <a href="index.html#influenciadores" class="btn-back">
-          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-          Voltar para influenciadores
-        </a>
-      </div>
-
-    </div>
-  </main>
+  <!-- ══════════════════════════════ MEDIA KIT ════════════════════════════ -->
+  <!-- Filled in by js/influencer.js from data.js (?id=<slug>) -->
+  <main class="mk-page" id="mk-page"></main>
 
 
   <!-- ═══════════════════════════════ FOOTER ══════════════════════════════ -->

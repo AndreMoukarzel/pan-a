@@ -1,0 +1,610 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   MEDIA KIT PAGE (influencer.html) — loaded after pana.css, reuses its tokens
+   and the .shine-border / .btn-cta helpers.
+   Layout: hero  →  one full-width gradient section per network
+           (4 stat tiles, then "gender & age" and "countries" cards).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mk-page {
+  padding-top: 72px;              /* fixed header */
+  min-height: 100vh;
+  background: var(--dark);
+}
+.mk-wrap {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 1rem 2rem 4.5rem;
+}
+.mk-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(255, 251, 247, 0.6);
+  transition: color var(--ease), gap var(--ease);
+}
+.mk-back:hover { color: var(--light); gap: 0.7rem; }
+
+.mk-back:focus-visible,
+.mk-chip:focus-visible,
+.mk-net-link:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+/* ─── HERO ────────────────────────────────────────────────────────────────── */
+.mk-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 720px;
+  border-radius: 32px;
+  overflow: hidden;
+  border: 1px solid rgba(254, 218, 2, 0.18);
+  background:
+    radial-gradient(900px 420px at 85% 0%, rgba(254, 218, 2, 0.16), transparent 60%),
+    var(--dark-card);
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.7);
+}
+.mk-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;              /* object-position comes from data.js (imagePosition) */
+}
+/* Dark wash: strong on the left/bottom (where the text sits), clear at the subject */
+.mk-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(40, 36, 30, 0.95) 0%, rgba(40, 36, 30, 0.82) 28%, rgba(40, 36, 30, 0.4) 50%, rgba(40, 36, 30, 0.08) 70%, transparent 100%),
+    linear-gradient(0deg, rgba(40, 36, 30, 0.95) 0%, rgba(40, 36, 30, 0.5) 28%, transparent 56%);
+}
+/* Photo too small to be sharp full-width → soft colour wash instead of pixels */
+.mk-hero--lowres .mk-hero-bg {
+  object-position: center !important;
+  filter: blur(64px) saturate(1.5);
+  transform: scale(1.4);
+  opacity: 0.75;
+}
+.mk-hero--noimage { min-height: 0; }
+
+.mk-hero-body {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2rem;
+  align-items: end;
+  padding: 3rem;
+}
+.mk-hero-main { max-width: 520px; }
+
+.mk-avatar {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--yellow);
+  background: var(--dark);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  margin-bottom: 1.1rem;
+}
+.mk-name {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.9rem;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.55);
+}
+.mk-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.38rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: rgba(255, 251, 247, 0.09);
+  border: 1px solid rgba(255, 251, 247, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.mk-location i { color: var(--yellow); }
+
+.mk-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+.mk-topics li {
+  --c: var(--yellow);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.38rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: rgba(255, 251, 247, 0.07);
+  border: 1px solid rgba(255, 251, 247, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.mk-topics li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+.mk-topics li:nth-child(5n+1) { --c: #FB7185; }
+.mk-topics li:nth-child(5n+2) { --c: #A78BFA; }
+.mk-topics li:nth-child(5n+3) { --c: #22D3EE; }
+.mk-topics li:nth-child(5n+4) { --c: #FEDA02; }
+.mk-topics li:nth-child(5n)   { --c: #34D399; }
+
+.mk-bio { margin-top: 1.6rem; }
+.mk-bio h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin-bottom: 0.45rem;
+}
+.mk-bio p {
+  max-width: 46ch;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: rgba(255, 251, 247, 0.88);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Follower count per network */
+.mk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.75rem;
+  margin-top: 1.75rem;
+}
+.mk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: inherit;
+  transition: transform var(--ease);
+}
+.mk-chip:hover { transform: translateY(-2px); }
+.mk-chip-icon,
+.mk-net-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.mk-chip-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.mk-chip-icon--instagram { background: linear-gradient(45deg, #FEDA75, #FA7E1E 25%, #D62976 50%, #962FBF 75%, #4F5BD5); }
+.mk-chip-icon--youtube   { background: #FF0000; }
+.mk-chip-icon--tiktok    { background: #000; border: 1px solid rgba(255, 251, 247, 0.25); }
+.mk-chip-icon--twitch    { background: #9146FF; }
+.mk-chip-text { display: flex; flex-direction: column; line-height: 1.15; }
+.mk-chip-text strong { font-size: 1.2rem; font-weight: 800; }
+.mk-chip-text small  { font-size: 0.75rem; opacity: 0.7; }
+
+/* Big combined-followers card */
+.mk-total {
+  --shine-spread: 90deg;
+  --shine-speed: 6s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 310px;
+  padding: 1.9rem 1.6rem;
+  text-align: center;
+  border-radius: 24px;
+  background: rgba(32, 29, 24, 0.78);
+  border: 1px solid rgba(254, 218, 2, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.mk-total-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.mk-total-num {
+  font-size: clamp(3.2rem, 6vw, 4.8rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--yellow);
+}
+.mk-total-sub { font-size: 0.82rem; opacity: 0.6; }
+.mk-total-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin-top: 1.2rem;
+}
+
+/* ─── NETWORK SECTIONS ────────────────────────────────────────────────────── */
+.mk-net {
+  --net-bg: linear-gradient(135deg, #2b2620 0%, #3b3326 100%);
+  position: relative;
+  isolation: isolate;
+  scroll-margin-top: 72px;
+  padding: 5rem 0 5.5rem;
+  background: var(--net-bg);
+}
+/* soft light bloom so the flat gradient feels lit from the top-left */
+.mk-net::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(900px 500px at 12% 0%, rgba(255, 255, 255, 0.14), transparent 60%);
+  pointer-events: none;
+}
+.mk-net--instagram { --net-bg: linear-gradient(135deg, #2a0e4a 0%, #5b1f7a 36%, #a02a6f 72%, #d2543a 100%); }
+.mk-net--youtube   { --net-bg: linear-gradient(135deg, #ff1a1a 0%, #b30000 42%, #4a0000 100%); }
+.mk-net--tiktok    { --net-bg: linear-gradient(135deg, #0f7075 0%, #0a0a0f 48%, #7a1030 100%); }
+.mk-net--twitch    { --net-bg: linear-gradient(135deg, #9146ff 0%, #4a1fa8 45%, #170a3a 100%); }
+
+.mk-net-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+.mk-net-head h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+  font-weight: 800;
+}
+.mk-net-head h2 small {
+  font-size: inherit;
+  font-weight: 300;
+  opacity: 0.85;
+  margin-left: -0.3rem;
+}
+.mk-net-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  font-size: 1.6rem;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+.mk-net--instagram .mk-net-badge { background: linear-gradient(45deg, #FEDA75, #FA7E1E 25%, #D62976 50%, #962FBF 75%, #4F5BD5); }
+.mk-net--youtube   .mk-net-badge { color: #FF0000; }
+.mk-net--tiktok    .mk-net-badge { color: #000; }
+.mk-net--twitch    .mk-net-badge { color: #9146FF; }
+
+.mk-net-link {
+  font-size: 1.3rem;
+  color: inherit;
+  opacity: 0.8;
+  transition: opacity var(--ease), transform var(--ease);
+}
+.mk-net-link:hover { opacity: 1; transform: translate(2px, -2px); }
+
+.mk-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+}
+.mk-profile-avatar { position: relative; flex: none; }
+.mk-profile-avatar img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.3);
+}
+.mk-profile-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  color: #fff;
+  background: #16130f;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+.mk-profile-text { display: flex; flex-direction: column; line-height: 1.3; }
+.mk-profile-text strong { font-size: 1rem; font-weight: 700; }
+.mk-profile-text span   { font-size: 0.85rem; opacity: 0.75; }
+
+/* Top-4 numbers */
+.mk-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));   /* fill, not fit: a lone tile stays tile-sized */
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+.mk-stat {
+  --shine-spread: 80deg;
+  --shine-speed: 8s;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+  min-height: 168px;
+  padding: 1.5rem 1.75rem 1.6rem;
+  border-radius: 28px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.mk-stat-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.mk-stat-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  opacity: 0.9;
+}
+.mk-stat-num {
+  display: block;
+  font-size: clamp(2.6rem, 4.5vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.mk-stat-icon {
+  flex: none;
+  font-size: 1.9rem;
+  color: var(--yellow);
+  opacity: 0.92;
+}
+
+/* Two big cards */
+.mk-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+.mk-split > .mk-card:only-child {       /* a lone card shouldn't stretch its bars across the page */
+  width: 100%;
+  max-width: 760px;
+  justify-self: center;
+}
+.mk-card {
+  padding: 2.25rem;
+  border-radius: 32px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.mk-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.mk-card-head h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.35rem; }
+.mk-card-head p  { max-width: 40ch; font-size: 0.88rem; line-height: 1.55; opacity: 0.75; }
+.mk-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  color: var(--yellow);
+  background: rgba(254, 218, 2, 0.16);
+}
+
+/* Horizontal bars (gender + age) */
+.mk-gender { margin-top: 1.75rem; }
+.mk-bar-row {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr 3.4rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mk-bar-val { text-align: right; }
+.mk-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.mk-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.is-in .mk-bar-fill { width: var(--w); }
+.mk-male   { background: #38BDF8; }
+.mk-female { background: #FF2D6F; }
+
+.mk-age {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem 2.25rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.mk-age-col h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.mk-age-col h4 i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  background: rgba(255, 255, 255, 0.16);
+}
+.mk-age-col .mk-bar-row { grid-template-columns: 3.6rem 1fr 3.4rem; }
+
+.mk-callout {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1.75rem;
+  padding: 0.95rem 1.2rem;
+  border-radius: 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: rgba(254, 218, 2, 0.1);
+  border: 1px solid rgba(254, 218, 2, 0.28);
+}
+.mk-callout i { color: var(--yellow); }
+.mk-callout strong { color: var(--yellow); font-weight: 800; }
+
+/* Countries donut */
+.mk-geo { display: flex; flex-direction: column; }
+.mk-geo-body {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 2rem 2.5rem;
+  margin-top: 1.75rem;
+}
+.mk-donut {
+  position: relative;
+  flex: none;
+  width: 230px;
+  height: 230px;
+}
+.mk-donut svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mk-slice {
+  opacity: 0.85;
+  cursor: pointer;
+  transition: opacity 0.2s ease, stroke-width 0.2s ease;
+}
+.mk-slice.is-active { opacity: 1; stroke-width: 39; }
+.mk-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3.4rem;
+  text-align: center;
+  pointer-events: none;
+}
+.mk-donut-center strong { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+.mk-donut-center span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.mk-legend {
+  flex: 1;
+  min-width: 200px;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.mk-legend-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: default;
+  transition: background var(--ease);
+}
+.mk-legend-item.is-active { background: rgba(255, 255, 255, 0.1); }
+.mk-dot { width: 11px; height: 11px; border-radius: 50%; }
+.mk-legend-pct { opacity: 0.85; }
+
+/* ─── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .mk-wrap { padding: 0.5rem 1.25rem 3rem; }
+
+  /* Photo on top, content below: the photo fades into the card colour */
+  .mk-hero { display: block; min-height: 0; border-radius: 24px; }
+  .mk-hero-bg { height: 440px; bottom: auto; }
+  .mk-hero-shade {
+    background: linear-gradient(180deg, rgba(40, 36, 30, 0.05) 0%, rgba(40, 36, 30, 0.35) 200px, var(--dark-card) 430px);
+  }
+  .mk-hero-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.75rem;
+    padding: 290px 1.5rem 1.75rem;
+  }
+  .mk-hero-main { max-width: none; }
+  .mk-total { width: 100%; }
+
+  .mk-net { padding: 3.5rem 0 4rem; }
+  .mk-net-inner { padding: 0 1.25rem; }
+  .mk-card { padding: 1.6rem 1.35rem; border-radius: 26px; }
+  .mk-stat { min-height: 130px; padding: 1.25rem 1.35rem 1.35rem; border-radius: 22px; }
+}
+
+@media (max-width: 480px) {
+  .mk-avatar { width: 112px; height: 112px; }
+  .mk-net-head h2 { font-size: 1.45rem; gap: 0.65rem; }
+  .mk-net-badge { width: 44px; height: 44px; border-radius: 12px; font-size: 1.3rem; }
+  .mk-net-link { font-size: 1.1rem; }
+  .mk-bar-row { grid-template-columns: 4.4rem 1fr 3.2rem; gap: 0.55rem; }
+  .mk-age-col .mk-bar-row { grid-template-columns: 3.2rem 1fr 3.2rem; }
+  .mk-donut { width: 210px; height: 210px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-bar-fill { width: var(--w); transition: none; }
+  .mk-chip, .mk-back, .mk-net-link { transition: none; }
+}
