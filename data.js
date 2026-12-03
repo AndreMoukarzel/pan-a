@@ -138,41 +138,40 @@ const influencers = [
     image: "img/influencers/ana_flicker.jpg",
     fullImage: "img/influencers/ana_flicker_big.png",
     imagePosition: "50% 30%",
-    location: "",
+    location: "Brasil",
     topics: ["Games", "Geek", "Pokémon"],
     bio: "Com foco em games e assuntos geek, ela alcança centenas de milhares de seguidores através de seu bom humor e carisma enquanto fala de jogos, com grande foco em Pokémon e suas vertentes.",
     mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
     networks: {
       instagram: {
         url: "https://www.instagram.com/ana.flicker/", handle: "",
-        followers: "91K", totalLikes: "", totalViews: "", avgViews: "",
-        gender: { male: "", female: "" },
+        followers: "131.8K", totalLikes: "", totalViews: "", avgViews: "28K",
+        gender: { male: 82.6, female: 17.4 },
         age: {
-          male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
-          female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+          male:   { "13-17": "", "18-24": 29.1, "25-34": 41.1, "35-44": 10, "45-54": 1.8, "55-64": 0.3, "65+": 0.3 },
+          female: { "13-17": "", "18-24": 7.1,  "25-34": 7,    "35-44": 2.1, "45-54": 0.9, "55-64": 0.2, "65+": 0.1 },
         },
-        countries: {},
+        countries: { "Brasil": 97, "Portugal": 1.4, "Estados Unidos": 0.3, "Japão": 0.2 },
       },
       tiktok: {
         url: "https://www.tiktok.com/@ana.flicker", handle: "",
-        followers: "201K", totalLikes: "", totalViews: "", avgViews: "",
-        gender: { male: "", female: "" },
+        followers: "232.6K", totalLikes: "8.6M", totalViews: "45.4M", avgViews: "17K",
+        gender: { male: 65, female: 34 },
         age: {
           male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
           female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
         },
-        countries: {},
+        countries: { "Brasil": 98.6, "Portugal": 1.0 },
       },
       youtube: {
-        // ATENÇÃO: este link aponta para o TikTok — troque pelo link do canal do YouTube
         url: "https://www.youtube.com/@ana.flicker", handle: "",
-        followers: "104K", totalLikes: "", totalViews: "25,405,800", avgViews: "",
-        gender: { male: "", female: "" },
+        followers: "104K", totalLikes: "", totalViews: "25.4M", avgViews: "27.5K",
+        gender: { male: 74.5, female: 24.8 },
         age: {
           male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
           female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
         },
-        countries: {},
+        countries: { "Brasil": 94.4, "Portugal": 1.8, "Estados Unidos": 0.2, "Japão": 0.1, "Angola": 0.1 },
       },
       twitch: null
     }
