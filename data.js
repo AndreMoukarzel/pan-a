@@ -141,7 +141,8 @@ const influencers = [
     location: "Brasil",
     topics: ["Games", "Geek", "Pokémon"],
     bio: "Com foco em games e assuntos geek, ela alcança centenas de milhares de seguidores através de seu bom humor e carisma enquanto fala de jogos, com grande foco em Pokémon e suas vertentes.",
-    mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
+    mediaKitUrl: "",
+    //mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
     networks: {
       instagram: {
         url: "https://www.instagram.com/ana.flicker/", handle: "",
