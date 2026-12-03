@@ -11,14 +11,62 @@ function formatSize(n) {
   return n.toString();
 }
 
-function animateCounter(el, target, duration = 1800) {
+function animateCounter(el, target, duration = 1800, format = formatSize) {
   const start = performance.now();
   (function step(now) {
     const t = Math.min((now - start) / duration, 1);
     const eased = 1 - Math.pow(1 - t, 3);
-    el.textContent = formatSize(Math.round(eased * target));
+    el.textContent = format(Math.round(eased * target));
     if (t < 1) requestAnimationFrame(step);
   })(start);
+}
+
+// Reads a number typed by hand in data.js. Accepts 91000, 91_000 or text such as
+// "91K", "91 mil", "1,3M", "2.5M", "1.234.567". Returns null for empty values;
+// unreadable text also returns null but logs a warning so typos are easy to find.
+const COUNT_SUFFIX = /^([\d.,]+)\s*(milh[ãa]o|milh[õo]es|bilh[ãa]o|bilh[õo]es|mil|mi|bi|k|m|b)?$/;
+function parseCount(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
+
+  const text = String(value).trim().toLowerCase();
+  if (!text) return null;
+
+  const match = text.match(COUNT_SUFFIX);
+  if (!match) {
+    console.warn(`data.js: não entendi o valor "${value}" (use algo como 91000, "91K" ou "1,3M")`);
+    return null;
+  }
+
+  const [, digits, suffix] = match;
+  let n;
+  if (suffix) {
+    n = parseFloat(digits.replace(',', '.'));
+    n *= suffix === 'mil' || suffix === 'k' ? 1e3 : suffix.startsWith('b') ? 1e9 : 1e6;
+  } else if (/^\d{1,3}([.,]\d{3})+$/.test(digits)) {
+    n = parseFloat(digits.replace(/[.,]/g, ''));        // "1.234.567" → thousands separators
+  } else {
+    n = parseFloat(digits.replace(',', '.'));
+  }
+  return Number.isFinite(n) ? n : null;
+}
+
+// 91000 → "91K", 1250000 → "1,3M", 22700000000 → "22,7B" (pt-BR decimal comma)
+function formatCompact(n) {
+  if (!Number.isFinite(n)) return '';
+  const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  const round = v => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
+
+  for (let i = 0; i < units.length; i++) {
+    const [size, suffix] = units[i];
+    if (n < size) continue;
+    let value = round(n / size);
+    if (value >= 1000 && i > 0) {                       // 999.96K → 1M, not "1000K"
+      return String(round(n / units[i - 1][0])).replace('.', ',') + units[i - 1][1];
+    }
+    return String(value).replace('.', ',') + suffix;
+  }
+  return String(Math.round(n));
 }
 
 // ─── PARTNERS ─────────────────────────────────────────────────────────────────
@@ -63,11 +111,12 @@ function initCounter() {
 
 // ─── INFLUENCERS ──────────────────────────────────────────────────────────────
 
+// Shared with js/influencer.js. followersLabel/Unit: YouTube calls them "inscritos".
 const networkMeta = {
-  youtube:   { label: 'YouTube',   icon: 'fa-brands fa-youtube',   css: 'youtube'   },
-  instagram: { label: 'Instagram', icon: 'fa-brands fa-instagram', css: 'instagram' },
-  tiktok:    { label: 'TikTok',    icon: 'fa-brands fa-tiktok',    css: 'tiktok'    },
-  twitch:    { label: 'Twitch',    icon: 'fa-brands fa-twitch',    css: 'twitch'    },
+  youtube:   { label: 'YouTube',   icon: 'fa-brands fa-youtube',   css: 'youtube',   followersLabel: 'Inscritos',  followersUnit: 'inscritos'  },
+  instagram: { label: 'Instagram', icon: 'fa-brands fa-instagram', css: 'instagram', followersLabel: 'Seguidores', followersUnit: 'seguidores' },
+  tiktok:    { label: 'TikTok',    icon: 'fa-brands fa-tiktok',    css: 'tiktok',    followersLabel: 'Seguidores', followersUnit: 'seguidores' },
+  twitch:    { label: 'Twitch',    icon: 'fa-brands fa-twitch',    css: 'twitch',    followersLabel: 'Seguidores', followersUnit: 'seguidores' },
 };
 
 function renderInfluencers() {
@@ -76,15 +125,17 @@ function renderInfluencers() {
 
   grid.innerHTML = influencers.map((inf, i) => {
     const networkItems = Object.entries(inf.networks)
-      .filter(([, data]) => data !== null)
+      .filter(([key, data]) => data && networkMeta[key] && data.url)
       .map(([key, data]) => {
         const m = networkMeta[key];
+        const followers = parseCount(data.followers);
+        const size = followers === null ? '' : formatCompact(followers);
         return `<li>
           <a href="${data.url}" target="_blank" rel="noopener noreferrer"
-             class="network-item ${m.css}" aria-label="${m.label} — ${data.size}">
+             class="network-item ${m.css}" aria-label="${m.label}${size ? ' — ' + size : ''}">
             <span class="network-icon"><i class="${m.icon}" aria-hidden="true"></i></span>
             <span class="network-name">${m.label}</span>
-            <span class="network-size">${data.size}</span>
+            <span class="network-size">${size}</span>
           </a>
         </li>`;
       }).join('');

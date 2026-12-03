@@ -29,6 +29,11 @@ const partners = [
     image: "img/partners/pokemongo.jpg"
   },
   {
+    name: "Pokemon Company",
+    size: 7300000,
+    image: "img/partners/pokemon_company.jpg"
+  },
+  {
     name: "Akiba Station",
     size: 42400,
     image: "img/partners/akiba.jpg"
@@ -52,28 +57,79 @@ const partners = [
     name: "Ragnarok Online Latam",
     size: 51900,
     image: "img/partners/ragnarok_latam.jpg"
+  },
+  {
+    name: "NVidia",
+    size: 3400000,
+    image: "img/partners/nvidia.jpg"
+  },
+  {
+    name: "Mercado Livre",
+    size: 12000000,
+    image: "img/partners/mercado_livre.jpg"
   }
 ];
 
 
 // -----------------------------------------------------------------------------
-// INFLUENCIADORES
+// INFLUENCIADORES  (cada um deles vira uma página de Media Kit)
 //
-// Campos de cada influenciador:
-//   name        → Nome do influenciador
-//   slug        → Identificador único para a URL (sem espaços, letras minúsculas,
-//                 hífens no lugar de espaços — ex: "ana-flicker")
-//   image       → Foto pequena (usada nos cards da página inicial)
-//                 (ex: "img/influencers/nome.jpg")
-//   fullImage   → Foto maior (usada na página de perfil individual)
-//                 Pode ser o mesmo caminho de image se não houver foto maior
-//   bio         → Texto curto de apresentação (1-3 frases)
-//   mediaKitUrl → Link para o Media Kit em PDF (Google Drive, Dropbox, etc.)
-//                 Use null se não houver media kit disponível
-//   networks    → Redes sociais presentes
-//              - url:  link do perfil
-//              - size: tamanho da audiência (ex: "520K", "1,2M")
-//              - Para omitir uma rede, use: null
+// REGRA DE OURO: tudo que ficar vazio ("", [] ou {}) simplesmente NÃO aparece na
+// página. Preencha só o que você tiver — o resto some sozinho.
+//
+// ── Dados gerais ─────────────────────────────────────────────────────────────
+//   name          → Nome do influenciador
+//   slug          → Identificador único da URL (minúsculas, sem espaços, hífens
+//                   no lugar de espaços — ex: "ana-flicker")
+//   image         → Foto pequena/quadrada (ícone redondo). Ex: "img/influencers/nome.jpg"
+//   fullImage     → Foto grande, usada como fundo do topo da página.
+//                   Use uma imagem de pelo menos ~1600px de largura; se for
+//                   pequena demais, a página usa só um fundo desfocado.
+//   imagePosition → (opcional) Qual parte da foto grande ficar visível quando ela
+//                   é cortada. "X% Y%": "50% 0%" = topo, "50% 50%" = centro,
+//                   "50% 100%" = parte de baixo. Vazio = "50% 25%".
+//   location      → Cidade/região. Ex: "São Paulo, Brasil"
+//   topics        → Assuntos principais. Ex: ["Games", "Humor", "Tecnologia"]
+//   bio           → Texto curto de apresentação (1-3 frases)
+//   mediaKitUrl   → (opcional) Link do Media Kit em PDF (Google Drive etc.).
+//                   Vira o botão "Baixar Media Kit". Vazio = sem botão.
+//
+// ── Redes sociais (dentro de "networks") ─────────────────────────────────────
+//   Redes disponíveis: instagram, tiktok, youtube, twitch
+//   Rede que a pessoa não tem → use null (ou apague a linha).
+//
+//   url         → Link do perfil
+//   handle      → (opcional) @usuário. Vazio = é deduzido do link
+//   followers   → Seguidores (inscritos no YouTube)
+//   totalLikes  → Total de curtidas
+//   totalViews  → Total de visualizações
+//   avgViews    → Média de visualizações por post/vídeo
+//   gender      → Distribuição por gênero, em %: { male: 54.2, female: 45.8 }
+//   age         → Faixas etárias, em % do público, separadas por gênero:
+//                   male:   { "18-24": 16.1, "25-34": 23.7, "35-44": 7.7 }
+//                   female: { "18-24": 17.9, "25-34": 22.4, "35-44": 4.6 }
+//                 (use só as faixas que tiver; as vazias são ignoradas)
+//   countries   → Países ou regiões do público, em %. Ex:
+//                   { "Brasil": 82, "Portugal": 6, "Estados Unidos": 3 }
+//                 (se a soma não chegar a 100, o resto aparece como "Outros")
+//
+// ── Como escrever os números ─────────────────────────────────────────────────
+//   Números grandes: aceita 91000, 91_000, "91K", "91 mil", "1,3M" ou "2.5M".
+//   Porcentagens:    aceita 23.7, 23,7, "23,7%" ou "23.7%".
+//   Todos são convertidos e arredondados na tela (ex: 1250000 → "1,3M").
+//   O total de seguidores no topo da página é a soma dos "followers" das redes.
+//
+// ── Modelo para copiar e colar numa nova rede ────────────────────────────────
+//   instagram: {
+//     url: "", handle: "",
+//     followers: "", totalLikes: "", totalViews: "", avgViews: "",
+//     gender: { male: "", female: "" },
+//     age: {
+//       male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+//       female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+//     },
+//     countries: {},
+//   },
 // -----------------------------------------------------------------------------
 const influencers = [
   {
@@ -81,27 +137,70 @@ const influencers = [
     slug: "ana-flicker",
     image: "img/influencers/ana_flicker.jpg",
     fullImage: "img/influencers/ana_flicker_big.png",
+    imagePosition: "50% 30%",
+    location: "",
+    topics: ["Games", "Geek", "Pokémon"],
     bio: "Com foco em games e assuntos geek, ela alcança centenas de milhares de seguidores através de seu bom humor e carisma enquanto fala de jogos, com grande foco em Pokémon e suas vertentes.",
     mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
     networks: {
-      instagram: { url: "https://www.instagram.com/ana.flicker/",  size: "91K" },
-      tiktok:    { url: "https://www.tiktok.com/@ana.flicker",    size: "201K"  },
-      youtube:    { url: "https://www.tiktok.com/@ana.flicker",    size: "65K"  },
-      twitch:    null
+      instagram: {
+        url: "https://www.instagram.com/ana.flicker/", handle: "",
+        followers: "91K", totalLikes: "", totalViews: "", avgViews: "",
+        gender: { male: "", female: "" },
+        age: {
+          male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+          female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+        },
+        countries: {},
+      },
+      tiktok: {
+        url: "https://www.tiktok.com/@ana.flicker", handle: "",
+        followers: "201K", totalLikes: "", totalViews: "", avgViews: "",
+        gender: { male: "", female: "" },
+        age: {
+          male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+          female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+        },
+        countries: {},
+      },
+      youtube: {
+        // ATENÇÃO: este link aponta para o TikTok — troque pelo link do canal do YouTube
+        url: "https://www.youtube.com/@ana.flicker", handle: "",
+        followers: "104K", totalLikes: "", totalViews: "25,405,800", avgViews: "",
+        gender: { male: "", female: "" },
+        age: {
+          male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+          female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+        },
+        countries: {},
+      },
+      twitch: null
     }
   },
   {
     name: "Malu Lutfi",
     slug: "malu-lutfi",
     image: "img/influencers/malu_lutfi.jpg",
-    fullImage: "img/influencers/malu_lutfi.jpg",
+    fullImage: "img/influencers/malu_lutfi.jpg",   // TODO: trocar por uma foto grande (ver "fullImage" acima)
+    imagePosition: "",
+    location: "",
+    topics: ["Humor", "Opinião", "Cotidiano"],
     bio: "Seu humor ácido e convicto de opiniões fortes torna a Malu a pessoa perfeita para engajar com assuntos cotidiados e inusitados igualmente!",
     mediaKitUrl: "https://drive.google.com/file/d/1s9FwCXfVzsJVLg_qilV5TVAf9scF9j9D/view",
     networks: {
-      youtube:   null,
-      instagram: { url: "https://www.instagram.com/malulutfi/",  size: "1.3K" },
-      tiktok:    null,
-      twitch:    null
+      instagram: {
+        url: "https://www.instagram.com/malulutfi/", handle: "",
+        followers: "1.3K", totalLikes: "", totalViews: "", avgViews: "",
+        gender: { male: "", female: "" },
+        age: {
+          male:   { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+          female: { "13-17": "", "18-24": "", "25-34": "", "35-44": "", "45-54": "", "55-64": "", "65+": "" },
+        },
+        countries: {},
+      },
+      youtube: null,
+      tiktok:  null,
+      twitch:  null
     }
   }
 ];
