@@ -93,6 +93,20 @@ const partners = [
 //   bio           → Texto curto de apresentação (1-3 frases)
 //   mediaKitUrl   → (opcional) Link do Midia Kit em PDF (Google Drive etc.).
 //                   Vira o botão "Baixar Media Kit". Vazio = sem botão.
+//   videos        → (opcional) Lista de links de vídeos que aparecem incorporados no
+//                   final da página. Aceita TikTok, Instagram e YouTube, vídeos
+//                   curtos (Shorts, Reels, TikTok) ou longos. Cole o link completo
+//                   do vídeo, como aparece no navegador. Ex:
+//                     videos: [
+//                       "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+//                       "https://www.youtube.com/shorts/aqz-KE-bpKQ",
+//                       "https://www.tiktok.com/@usuario/video/7234567890123456789",
+//                       "https://www.instagram.com/reel/Cxxxxxxxxxx/",
+//                     ],
+//                   Lista vazia (ou só com itens vazios) = a seção não aparece.
+//                   Links encurtados (vm.tiktok.com, instagr.am) não funcionam:
+//                   abra o link no navegador e copie o endereço completo.
+//                   Link que não for entendido é ignorado (veja o console do navegador).
 //
 // ── Redes sociais (dentro de "networks") ─────────────────────────────────────
 //   Redes disponíveis: instagram, tiktok, youtube, twitch
@@ -143,6 +157,11 @@ const influencers = [
     bio: "Com foco em games e assuntos geek, ela alcança centenas de milhares de seguidores através de seu bom humor e carisma enquanto fala de jogos, com grande foco em Pokémon e suas vertentes.",
     mediaKitUrl: "",
     //mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
+    videos: [
+      "https://www.instagram.com/ana.flicker/reel/DbRYQu7g8An/",
+      "https://www.youtube.com/watch?v=gMkPpteRToM",
+      "https://www.tiktok.com/@ana.flicker/video/7640221050575408391"
+    ],
     networks: {
       instagram: {
         url: "https://www.instagram.com/ana.flicker/", handle: "",
@@ -187,6 +206,7 @@ const influencers = [
     topics: ["Humor", "Opinião", "Cotidiano"],
     bio: "Seu humor ácido e convicto de opiniões fortes torna a Malu a pessoa perfeita para engajar com assuntos cotidiados e inusitados igualmente!",
     mediaKitUrl: "https://drive.google.com/file/d/1s9FwCXfVzsJVLg_qilV5TVAf9scF9j9D/view",
+    videos: [],
     networks: {
       instagram: {
         url: "https://www.instagram.com/malulutfi/", handle: "",

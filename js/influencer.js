@@ -109,6 +109,87 @@ function normalizeNetwork(key, raw) {
   return net;
 }
 
+// ─── NORMALISE data.js videos → embeddable list ───────────────────────────────
+
+// Turns a pasted video link into { platform, label, embedUrl, vertical, url }.
+// YouTube (watch, youtu.be, shorts, live), TikTok (/@user/video/<id>) and
+// Instagram (/p/, /reel/, /tv/). Returns null for anything we can't embed.
+const YT_ID = /^[\w-]{11}$/;
+
+function parseVideo(link) {
+  const text = String(link ?? '').trim();
+  if (!text) return null;                                  // empty slot: ignored silently
+
+  const url = safeUrl(text);
+  let parsed;
+  try { parsed = new URL(url); } catch { parsed = null; }
+  if (!parsed) {
+    console.warn(`data.js: link de vídeo inválido "${text}" (cole o link completo, começando com https://)`);
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  const parts = parsed.pathname.split('/').filter(Boolean);
+
+  // YouTube
+  if (['youtube.com', 'youtube-nocookie.com', 'youtu.be'].includes(host)) {
+    let id = '';
+    let vertical = false;
+    if (host === 'youtu.be') {
+      id = parts[0] || '';
+    } else if (parts[0] === 'watch') {
+      id = parsed.searchParams.get('v') || '';
+    } else if (['shorts', 'live', 'embed', 'v'].includes(parts[0])) {
+      id = parts[1] || '';
+      vertical = parts[0] === 'shorts';
+    }
+    if (YT_ID.test(id)) {
+      return {
+        platform: 'youtube', label: 'YouTube', vertical, url,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0`,
+      };
+    }
+  }
+
+  // TikTok — only the long link has the video id; vm.tiktok.com/xxxx short links can't be embedded.
+  // Uses TikTok's player (the one its own oEmbed hands out): a plain 9:16 player, unlike the
+  // older /embed/v2/ card, which wraps the video in a caption bar and often refuses to play inline.
+  if (host === 'tiktok.com') {
+    const at = parts.findIndex(p => p === 'video');
+    const id = at !== -1 ? parts[at + 1] : (['embed', 'player'].includes(parts[0]) ? parts[parts.length - 1] : '');
+    if (/^\d{8,25}$/.test(id || '')) {
+      return {
+        platform: 'tiktok', label: 'TikTok', vertical: true, url,
+        embedUrl: `https://www.tiktok.com/player/v1/${id}?music_info=1&description=1`,
+      };
+    }
+  }
+
+  // Instagram — /p/<code>, /reel/<code>, /tv/<code>, optionally prefixed by /<user>/
+  if (host === 'instagram.com') {
+    const at = parts.findIndex(p => ['p', 'reel', 'reels', 'tv'].includes(p));
+    const code = at !== -1 ? parts[at + 1] : '';
+    if (/^[\w-]{5,}$/.test(code || '')) {
+      const kind = parts[at] === 'reels' ? 'reel' : parts[at];
+      return { platform: 'instagram', label: 'Instagram', vertical: true, url, embedUrl: `https://www.instagram.com/${kind}/${code}/embed/` };
+    }
+  }
+
+  console.warn(`data.js: não consegui incorporar o vídeo "${text}" (aceitos: YouTube, TikTok e Instagram — use o link completo do vídeo, não o link encurtado)`);
+  return null;
+}
+
+// Accepts a list (or a single link); drops empty/unreadable entries and repeats.
+function normalizeVideos(raw) {
+  const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+  const seen = new Set();
+  return list.map(parseVideo).filter(v => {
+    if (!v || seen.has(v.embedUrl)) return false;
+    seen.add(v.embedUrl);
+    return true;
+  });
+}
+
 // ─── RENDER: HERO ─────────────────────────────────────────────────────────────
 
 function renderHero(inf, nets, total) {
@@ -318,20 +399,22 @@ function renderGeo(net) {
     </article>`;
 }
 
+// The influencer's name and photo are already in the hero, so a network section
+// only adds its @handle, and only when it tells the reader something new: another
+// network has a handle and none of the others uses this same one. Someone who is
+// @ana.flicker everywhere gets no handle line at all.
+const handleKey = handle => String(handle || '').trim().replace(/^@/, '').toLowerCase();
+
+function markDistinctHandles(nets) {
+  nets.forEach(net => {
+    const mine = handleKey(net.handle);
+    const others = nets.filter(o => o !== net && handleKey(o.handle));
+    net.showHandle = !!mine && others.length > 0 && !others.some(o => handleKey(o.handle) === mine);
+  });
+}
+
 function renderNetwork(net) {
   const m = net.meta;
-  const profile = `
-    <div class="mk-profile">
-      <span class="mk-profile-avatar">
-        <img src="${esc(net.avatar)}" alt="" width="56" height="56" onerror="this.style.visibility='hidden'">
-        <span class="mk-profile-badge"><i class="${m.icon}" aria-hidden="true"></i></span>
-      </span>
-      <span class="mk-profile-text">
-        <strong>${esc(net.ownerName)}</strong>
-        ${net.handle ? `<span>${esc(net.handle)}</span>` : ''}
-      </span>
-    </div>`;
-
   const split = renderAudience(net) + renderGeo(net);
 
   return `
@@ -345,9 +428,37 @@ function renderNetwork(net) {
                             aria-label="Abrir perfil no ${m.label}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` : ''}
           </h2>
         </header>
-        ${profile}
+        ${net.showHandle ? `<p class="mk-net-handle">${esc(net.handle)}</p>` : ''}
         ${renderStats(net)}
         ${split ? `<div class="mk-split">${split}</div>` : ''}
+      </div>
+    </section>`;
+}
+
+// ─── RENDER: VIDEOS (bottom of the page) ──────────────────────────────────────
+
+function renderVideos(videos, inf) {
+  if (!videos.length) return '';
+
+  const items = videos.map(v => `
+    <li class="mk-video mk-video--${v.platform} ${v.vertical ? 'mk-video--vertical' : 'mk-video--wide'}">
+      <iframe src="${esc(v.embedUrl)}" loading="lazy"
+              title="Vídeo do ${v.label} de ${esc(inf.name)}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <a class="mk-video-link" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">
+        <i class="${networkMeta[v.platform].icon}" aria-hidden="true"></i> Assistir no ${v.label}
+      </a>
+    </li>`).join('');
+
+  return `
+    <section class="mk-videos" id="videos" aria-labelledby="videos-title">
+      <div class="mk-videos-inner">
+        <h2 id="videos-title">
+          <span class="mk-videos-badge"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></span>
+          Vídeos <small>em destaque</small>
+        </h2>
+        <ul class="mk-video-grid">${items}</ul>
       </div>
     </section>`;
 }
@@ -425,6 +536,32 @@ function initCountUp() {
   targets.forEach(el => observer.observe(el));
 }
 
+// Instagram draws its own card (header + media + likes/comment bar) and its height
+// depends on the post and the width, so a fixed ratio always leaves blank space or a
+// scrollbar. The embed reports its real height to the page ({type:'MEASURE'}); the
+// CSS ratio is only the first guess until that message arrives.
+function initVideos() {
+  if (!document.querySelector('.mk-video')) return;
+
+  if (location.protocol === 'file:') {
+    console.warn('Vídeos incorporados não tocam quando a página é aberta direto do disco (file://): ' +
+      'o YouTube mostra "Erro 153" e o Instagram não inicia. Abra por um servidor (ex.: "py -m http.server") ou pelo site publicado.');
+  }
+
+  const frames = [...document.querySelectorAll('.mk-video--instagram iframe')];
+  if (!frames.length) return;
+
+  window.addEventListener('message', event => {
+    if (event.origin !== 'https://www.instagram.com') return;
+    let msg = event.data;
+    if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
+    const height = msg && msg.type === 'MEASURE' && msg.details ? Number(msg.details.height) : 0;
+    if (!(height > 300)) return;                         // the early "loading" skeleton reports ~226
+    const frame = frames.find(f => f.contentWindow === event.source);
+    if (frame) { frame.style.aspectRatio = 'auto'; frame.style.height = Math.ceil(height) + 'px'; }
+  });
+}
+
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -444,16 +581,19 @@ document.addEventListener('DOMContentLoaded', () => {
     .map(([key, raw]) => normalizeNetwork(key, raw))
     .filter(net => net && (net.hasData || net.url));
 
-  nets.forEach(net => { net.avatar = inf.image; net.ownerName = inf.name; });
+  markDistinctHandles(nets);
 
   const followerCounts = nets.map(n => n.followers).filter(v => v !== null);
   const total = followerCounts.length ? followerCounts.reduce((a, b) => a + b, 0) : null;
 
   document.getElementById('mk-page').innerHTML =
-    renderHero(inf, nets, total) + nets.filter(n => n.hasData).map(renderNetwork).join('');
+    renderHero(inf, nets, total) +
+    nets.filter(n => n.hasData).map(renderNetwork).join('') +
+    renderVideos(normalizeVideos(inf.videos), inf);
 
   initHeroImage();
   initDonuts();
   initReveal();
   initCountUp();
+  initVideos();
 });
