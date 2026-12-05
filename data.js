@@ -159,8 +159,8 @@ const influencers = [
     //mediaKitUrl: "https://drive.google.com/file/d/19_4m9rLEZWg5hRAgDTfLPG2rrGQ8t6yh/view",
     videos: [
       "https://www.instagram.com/ana.flicker/reel/DbRYQu7g8An/",
+      "https://www.tiktok.com/@ana.flicker/video/7640221050575408391",
       "https://www.youtube.com/watch?v=gMkPpteRToM",
-      "https://www.tiktok.com/@ana.flicker/video/7640221050575408391"
     ],
     networks: {
       instagram: {
